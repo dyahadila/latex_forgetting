@@ -21,12 +21,7 @@
 
 
   \usepackage[parfill]{parskip}
-  \usepackage[citestyle=authoryear,sorting=nyt,maxbibnames=99, maxcitenames=1, backend=biber, uniquename=false]{biblatex}
-  \newcommand{\citep}{\parencite}
-  \newcommand{\citeyearpar}{\citeyear}
-  \newcommand{\citet}{\textcite}
-  \newcommand{\citealp}{\cite}
-  \addbibresource{main.bib}  %
+  \usepackage[sort&compress,numbers]{natbib}
 
   \setlength{\textwidth}{6.8in}  %
   \setlength{\textheight}{9in}
@@ -236,7 +231,8 @@ $^1$University of Wisconsin-Madison \quad $^2$Google Research
 \input{sections/conclusion}
 
 
-\printbibliography
+\bibliographystyle{plainnat}
+\bibliography{main}
 \newpage
 \appendix
 \input{sections/appendix/glossary}
