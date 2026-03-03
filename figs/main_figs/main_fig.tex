@@ -1,0 +1,21 @@
+\begin{figure}[htp!]
+        \centering
+        \begin{subfigure}[b]{0.49\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{figs/main_figs/approach.pdf}
+            \caption[]%
+            {{\small Our growing approach}}    
+            \label{fig:approach}
+        \end{subfigure}
+        \hfill
+        \begin{subfigure}[b]{0.49\textwidth}   
+            \centering 
+            \includegraphics[width=\textwidth]{figs/main_figs/variants.pdf}
+            \caption[]%
+            {{\small Fine-tuning Strategy}}    
+            \label{fig:variants}
+        \end{subfigure}
+        \caption[]
+        {\small \textbf{(a)} We double the MLP's hidden dimension by duplicating the up-projection weights ($W_n^{(1)}$) and compensating in the down-projection layer ($W_n^{(2)}$) to preserve the original function. \textbf{(b)} In the \textbf{G-Freeze} variant, only new parameters (darker shades) are trained. In the \textbf{G-Train} variant, the entire up-projection matrix is trained while the down-projection matrix is frozen, as indicated by the snowflake symbol.} 
+        \label{fig:main_figure}
+    \end{figure}

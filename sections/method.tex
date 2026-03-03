@@ -1,0 +1,42 @@
+\section{Methodology}
+\label{sec:method}
+Our method adds capacity to a pre-trained Transformer by growing its MLP submodules in a function-preserving manner. This guarantees the model's initial behavior remains unchanged, while allowing it to learn new skills by building upon pretrained parameters instead of starting from random initialization. We achieve this with a two-step process.
+
+First, we double the MLP's  hidden dimension $p$ by duplicating the up-projection weight matrix, $\mathbf{W}_n^{(1)}$. The new expanded matrix, $\hat{\mathbf{W}}_n^{(1)}$, is formed by horizontally concatenating the original matrix with itself:
+\[
+\underset{h \times p}{\mathbf{W}_n^{(1)}} \mapsto \underset{h \times 2p}{\hat{\mathbf{W}}_{n}^{(1)}} := \left[ \underset{h \times p}{\mathbf{W}_n^{(1)}} \quad \underset{h \times p}{\mathbf{W}_n^{(1)}}\right]
+\]
+Next, to ensure the output of the MLP submodule remains identical, we compensate for this expansion in the down-projection layer. The new down-projection matrix, $\hat{\mathbf{W}}_n^{(2)}$, is formed by vertically concatenating the original matrix, scaled by a factor of $\frac{1}{2}$, with itself:
+\[
+\underset{p \times h}{\mathbf{W}_n^{(2)}} \mapsto \underset{2p \times h}{\hat{\mathbf{W}}_n^{(2)}} := \begin{bmatrix} \frac{1}{2}\underset{p \times h}{\mathbf{W}_n^{(2)}} \\ \frac{1}{2}\underset{p \times h}{\mathbf{W}_n^{(2)}} \end{bmatrix}
+\]
+
+\begin{proof}[Proof of Function Preservation]
+Let $\mathbf{Y} = \text{ReLU}(\mathbf{X}\mathbf{W}_n^{(1)})$. The output of the original, non-grown MLP is $\mathbf{Y}\mathbf{W}_n^{(2)}$. After expansion, the output of the up-projection layer is $[\mathbf{Y} \quad \mathbf{Y}]$. The final output of the expanded MLP is thus:
+\[
+[\mathbf{Y} \quad \mathbf{Y}] \begin{bmatrix} \frac{1}{2}\mathbf{W}_n^{(2)} \\ \frac{1}{2}\mathbf{W}_n^{(2)} \end{bmatrix} = \frac{1}{2}\mathbf{Y}\mathbf{W}_n^{(2)} + \frac{1}{2}\mathbf{Y}\mathbf{W}_n^{(2)} = \mathbf{Y}\mathbf{W}_n^{(2)}
+\]
+This is identical to the output of the original MLP.
+\end{proof}
+
+
+% \paragraph{Fine-tuning Strategy.}
+% During fine-tuning, we \textbf{freeze all original model parameters} and exclusively train the newly added ones, dramatically reducing the number of trainable parameters. For instance, in the Gemma-1B model, standard fine-tuning updates all \textasciitilde{}1B parameters. Our method, even when applied to all layers, trains only the new weights, totaling approximately \textasciitilde{}60\% of the original trainable parameters. As we show in Section~\ref{sec:exp_layer_subset}, this cost can be further reduced by growing only a targeted subset of layers, which often achieves comparable performance to growing the entire model.
+
+% For more cognitively demanding tasks like mathematical reasoning, we find a more effective strategy is to fine-tune the whole ($\hat{\mathbf{W}}_n^{(1)}$) while keeping the entire ($\hat{\mathbf{W}}_n^{(2)}$) and other parameters frozen. This choice is informed by prior work suggesting that factual knowledge is often localized in the down-projection layer of MLPs, which we aim to preserve \citep{geva2020transformer, meng2022locating}.
+
+% Figure \ref{fig:main_figure} details the difference between these 2 variants. The first variant, which we call \textbf{G-Freeze}, tunes \textbf{only the new} $\textbf{W}_n^{(1)}$ and $\textbf{W}_n^{(2)}$, and keeping all original parameters frozen. The second variant, which we call \textbf{G-Train}, works better for reasoning tasks; we tune the whole $\hat{\textbf{W}}_n^{(1)}$ and keeping $\hat{\textbf{W}}_n^{(2)}$ and other parameters frozen. In our experiments, unless otherwise specified, our primary method refers to the G-Freeze strategy.
+
+
+\paragraph{Fine-tuning Strategy.}
+\textbf{We freeze all original model parameters} and exclusively train the new ones, enabling the model to learn new skills without disrupting its original capabilities. While standard fine-tuning of a 1B-parameter model updates all weights, our method—even when growing all layers—trains only the new parameters, which total approximately \textasciitilde{}60\% of the original count. As we show in Section~\ref{sec:exp_layer_subset}, this cost can be reduced further by growing only a targeted subset of layers, often with comparable performance.
+
+From this principle, we derive two fine-tuning variants, detailed in Figure~\ref{fig:variants}:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{G-Freeze}: Our primary and default strategy. It strictly trains \textbf{only the newly added weights} in both the up-projection ($\hat{\mathbf{W}}_n^{(1)}$) and down-projection ($\hat{\mathbf{W}}_n^{(2)}$) matrices.
+    \item \textbf{G-Train}: An alternative strategy designed for cognitively demanding tasks like mathematical reasoning. This variant involves fine-tuning the \textbf{entire expanded up-projection matrix} ($\hat{\mathbf{W}}_n^{(1)}$) while keeping the \textbf{entire down-projection matrix} ($\hat{\mathbf{W}}_n^{(2)}$) and all other original parameters frozen. This approach is informed by prior work suggesting that factual knowledge is localized in the down-projection layer, which we aim to preserve \citep{geva2020transformer, meng2022locating}.
+\end{itemize}
+Unless otherwise stated, all experiments use the \textbf{G-Freeze} strategy.
+
+\paragraph{Generalization to Arbitrary Expansion Factors.}
+Our approach can be generalized from two copies to an arbitrary integer factor, $k \ge 2$. In this case, the up-projection matrix is concatenated $k$ times, and each of the $k$ copies in the stacked down-projection matrix is scaled by $\frac{1}{k}$. The function-preserving property holds for any value of $k$. While our method supports any expansion factor, we found empirically that using $k=2$ consistently provided the best trade-off between performance gains and parameter efficiency. We therefore use $k=2$ for all experiments in this paper.

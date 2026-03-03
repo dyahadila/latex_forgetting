@@ -1,0 +1,28 @@
+\begin{figure}[ht!]
+        \centering
+        \begin{subfigure}[b]{0.32\textwidth}
+            \centering
+            \includegraphics[width=\textwidth]{figs/1b_layer_subset/mtnt_layer_subset.pdf}
+            \caption[]%
+            {{\small French translation}}    
+            \label{fig:layer_subset_mtnt}
+        \end{subfigure}
+        % \hfill
+        \begin{subfigure}[b]{0.32\textwidth}  
+            \centering 
+            \includegraphics[width=\textwidth]{figs/1b_layer_subset/sci_tail_subset.pdf}
+            \caption[]%
+            {{\small Science entailment}}    
+            \label{fig:layer_subset_scitail}
+        \end{subfigure}
+        \begin{subfigure}[b]{0.32\textwidth}   
+            \centering 
+            \includegraphics[width=\textwidth]{figs/1b_layer_subset/qasc_subset.pdf}
+            \caption[]%
+            {{\small Science Q\&A}}    
+            \label{fig:layer_subset_qasc}
+        \end{subfigure}
+        \caption[]
+        {\small Full performance can be achieved with a fraction of the trainable parameters. Growing a targeted subset of 10 layers (green) consistently matches the performance of growing all layers (orange).} 
+        \label{fig:layer_subset}
+    \end{figure}

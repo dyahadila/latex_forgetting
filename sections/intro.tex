@@ -1,0 +1,52 @@
+ \section{Introduction}
+
+\label{sec:intro}
+
+
+
+Neural networks suffer from a severe degradation of previously learned knowledge when fine-tuned on a new task, a phenomenon known as \textbf{\textit{catastrophic forgetting}} \citep{mccloskey1989catastrophic, kirkpatrick2017overcoming, ramasesh2020anatomy, de2021continual}. This poses a critical obstacle for adapting large pre-trained models to new, specialized domains. When a model is fine-tuned for a specific purpose, such as scientific reasoning or medical diagnosis, it risks losing the foundational knowledge that makes it powerful. For example, a model specialized in quantum physics literature may excel at generating novel hypotheses but lose its ability to perform basic arithmetic, fundamentally limiting its utility and forcing practitioners into a compromise between expert skill and general competence \cite{legg2007universal, dong2023abilities}.
+
+ 
+
+This forgetting happens because standard optimization overwrites a model's parameters to fit new data, causing its internal representations to shift abruptly and erase existing skills \cite{ramasesh2020anatomy, jiang2025unlocking}. A common family of solutions uses regularization, which adds a penalty to the loss function to discourage the model from deviating too far from its original state \citep{kirkpatrick2017overcoming, ramasesh2020anatomy, jiang2025unlocking}. 
+
+However, this imposes a zero-sum trade-off: within a fixed-capacity model, any resource allocated to remembering the past is a resource taken away from learning the future, preventing the model from excelling at either \cite{grossberg2012studies}.
+
+
+
+\input{figs/main_figs/main_fig}
+
+
+
+An alternative family of methods, capacity growth, circumvents this trade-off by adding new parameters for new tasks while freezing the original model. This, however, introduces its own dilemma between stability and efficiency. For training to be stable, the expansion must be function-preserving--that is, it must not alter the model's outputs on existing data upon initialization \citep{gesmundo2023composable}. Yet, for learning to be efficient, new components should exploit the rich knowledge from pre-training rather than starting from scratch. Current methods fail to reconcile these two needs. Some achieve stability by inserting randomly initialized identity modules, which is inefficient as it ignores existing knowledge \citep{houlsby2019parameter, wu2024llama, han2025loire}. Others attempt to reuse pre-trained weights but violates the function-preserving constraint \citep{wei2025control}. A method that can expand capacity using pre-trained knowledge while guaranteeing function-preservation has remained a critical gap in the literature.
+
+
+
+In this work, we close this gap with a function-preserving expansion technique inspired by Deep Fusion \citep{mazzawi2023deep}. The core of our method is to add capacity by replicating entire computational units within a Transformer's MLP submodules (i.e., the intermediate neurons in the MLP). We guarantee that our approach is function-preserving with a two-step process occurring within each submodule. First, we expand its internal dimension by creating $k$ copies of the parameters in its up-projection layer (which maps the input to a wider hidden state). Second, to ensure the final output remains unchanged, we apply a compensatory scaling to the weights of the down-projection layer (which maps the internal state back to the model's hidden dimension), dividing them by the replication factor $k$. This simple scaling perfectly counteracts the wider internal activation, ensuring the expanded model is mathematically identical to the original at initialization.
+
+
+
+Our experiments show this approach resolves the trade-off between learning new skills and retaining old ones. Across a diverse set of benchmarks---including question-answering, translation, and mathematical reasoning---our method \textbf{matches the performance of standard fine-tuning} on new tasks while often exhibiting \textbf{almost zero performance degradation} on the model's original capabilities. We also demonstrate that expanding only a targeted subset of layers is sufficient to match the results of a network-wide expansion, substantially reducing computational cost. Furthermore, because it only expand MLP submodules, even a full expansion of every layer requires training \textbf{only  60\% of the original model's parameters}, offering a considerable saving compared to standard fine-tuning, which modifies 100\%.
+
+
+
+\paragraph{Main Contributions:}
+
+\begin{itemize}[leftmargin=*]
+
+\item A novel function-preserving network growing method that reuses pre-trained knowledge to learn new skills.
+
+\item Our approach matches standard fine-tuning (SFT) performance on new tasks while completely eliminating catastrophic forgetting.
+
+\item A modular framework where this performance is achieved by expanding and finetuning only a targeted subset of layers, reducing computational cost.
+
+\end{itemize}
+
+
+
+% \paragraph{Main Contributions:}
+% \begin{itemize}[leftmargin=*]
+% \item A novel function-preserving network growing method that resolves the trade-off between learning new skills and preventing catastrophic forgetting.
+% \item Our approach is modular and can match full fine-tuning performance at a lower cost by expanding only a targeted subset of layers.
+% \item Empirical validation showing our method matches standard fine-tuning (SFT) performance on new tasks while eliminating catastrophic forgetting.
+% \end{itemize}

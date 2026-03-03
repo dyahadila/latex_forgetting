@@ -1,0 +1,135 @@
+\input{figs/1b_results/1b_results}
+\input{figs/1b_layer_subset/layer_subset}
+
+\section{Experimental Results}
+\label{sec:experiments}
+This section evaluates the following claims:
+
+\begin{itemize}[leftmargin=*]
+
+% \item \textbf{Eliminates the Forgetting-Performance Trade-off (Section \ref{sec:exp_remove_forgetting}).} Our approach resolves the trade-off between learning new tasks and preserving existing knowledge, achieving the full SFT learning capacity while completely preventing forgetting.
+
+% \item \textbf{Parameter efficiency (Section \ref{sec:exp_layer_subset}).} Selectively growing a small subset of layers matches the performance of growing the entire model, allowing significant computational savings.
+
+% \item \textbf{Scaling properties (Section \ref{sec:exp_scaling}).} We show a positive correlation between new task performance and the number of expanded layers, demonstrating that model improvement scales with added capacity.
+
+% \item \textbf{Task Complexity Analysis (Section \ref{sec:exp_rank}).}  We analyze why more cognitively demanding tasks, such as mathematical reasoning, require a larger number of expanded layers for optimal performance.
+
+% \item \textbf{Preserving Model Original Representation (Section \ref{sec:exp_fv}).} Our approach significantly preserves the original model's latent representation; aligns with the established notion that cause of forgetting is significantly altered internal representation.
+
+\item \textbf{Resolving the Forgetting-Performance Trade-off (Section \ref{sec:exp_remove_forgetting}).} Our method matches full SFT performance on new tasks while completely eliminating catastrophic forgetting.
+
+\item \textbf{Parameter Efficiency (Section \ref{sec:exp_layer_subset}).} Expanding a small, targeted subset of layers achieves the performance of growing the entire model at a fraction of the computational cost.
+
+\item \textbf{Scalable Improvement (Section \ref{sec:exp_scaling}).} Performance on new tasks scales positively with the number of layers expanded, linking increased capacity to improved skill.
+
+\item \textbf{Task Complexity (Section \ref{sec:exp_rank}).} Capacity correlates with task difficulty; more cognitively demanding tasks like mathematical reasoning require larger expansions for optimal performance.
+
+\item \textbf{Representation Stability (Section \ref{sec:exp_fv}).} Our method preserves the model's original latent representations, directly preventing the representational shift known to cause forgetting.
+
+\end{itemize}
+
+\paragraph{Datasets and Metrics.}
+We measure performance on two fronts: knowledge retention and new task acquisition. To measure retention and quantify catastrophic forgetting, we follow recent work \citep{wei2025control, jiang2025unlocking} by evaluating performance on commonsense reasoning and language understanding benchmarks--a task that reflects foundational knowledge acquired during pre-training. We use the WinoGrande schema challenge \citep{sakaguchi2019winogrande}.
+
+
+To measure new task acquisition, we test on four tasks with varying degrees of domain shift from the general pre-training distribution: tasks with significant shifts, such as English-French translation (mtnt; \citealp{michel2018mtnt}) and entailment with its rigid answer format (SciTail; \citealp{khot2018scitail}), and tasks with more subtle shifts, like science question-answering (QASC; \citealp{allenai:qasc}) and mathematical reasoning (MathQA; \citealp{amini2019mathqa}). Performance on mtnt is measured using SacreBLEU \citep{post-2018-call}, while for all other tasks, we report accuracy based on an exact string match between the model's output and the ground truth answer. Unless stated otherwise, experiments on MathQA are using our G-train variant, and all other datasets are using G-freeze.
+
+\paragraph{Setup.} For all experiments, we finetune Gemma3-1B \citep{team2025gemma} models using Adam optimizer with $1e-3$ learning rate. To ensure a fair comparison, we determine the number of training steps based on the convergence of the vanilla finetuning baseline for each respective task. We then train all models for this same number of updates, plotting performance on both the new task and the WinoGrande proxy benchmark. This allows us to visualize the dynamics of new skill acquisition versus knowledge retention over time.
+
+\subsection{Eliminates Forgetting}
+\label{sec:exp_remove_forgetting}
+
+\paragraph{Results.}
+Figure \ref{fig:result_1b} shows that \textbf{our approach successfully eliminates the trade-off} between new task acquisition and catastrophic forgetting. Our G-Freeze variant (orange line) achieves downstream performance comparable or superior to standard fine-tuning while almost perfectly preserving original domain knowledge. In stark contrast, the baseline (blue line) suffers a complete collapse of prior knowledge, with its accuracy on the original domain plummeting to near-zero on tasks with large domain shifts (Figures \ref{fig:main_mtnt} and \ref{fig:main_scitail}). Our results hold for larger models, as shown in Appendix \ref{sec:appendix_extra_exp}.
+
+On more cognitively demanding tasks like MathQA (Figure \ref{fig:main_math}), the G-Train variant (green line)—which fine-tunes all up-projection parameters—outperforms G-Freeze. We hypothesize that for complex tasks with only a moderate domain shift, unfreezing the original up-projection parameters ($\textbf{W}^{(1)}$) provides the necessary plasticity to boost new task performance without risking the loss of foundational knowledge stored in the down-projection layer. In Appendix \ref{sec:exp_scale}, we show that our results persist in bigger models.
+
+\subsection{Matching Full Fine-tuning with a Fraction of the Parameters}
+\label{sec:exp_layer_subset}
+\paragraph{Setup.} To evaluate the modularity and efficiency of approach, we compare the performance of growing all layers versus growing only a targeted subset. We identify the most task-relevant layers using a simple heuristic: after a preliminary standard fine-tuning run, we rank layers by the magnitude of their weight updates and select the top-$N$ for expansion. While we use this straightforward method for our analysis, we hypothesize that performance could be further optimized with more sophisticated skill localization techniques \citet{panigrahi2023task, todd2024function}.
+
+\paragraph{Results.} Figure \ref{fig:layer_subset} shows that \textbf{growing a targeted subset of 9-10 layers consistently matches the performance of growing all layers} (green vs. orange lines, respectively). This allows us to achieve full performance while nearly halving the number of trainable parameters, reducing them from \textasciitilde{}60\% of the full model to \textasciitilde{}30\%.
+
+
+\begin{figure}[htp!]
+    % \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/ablations/scitail_ablation.pdf}
+        \caption[]%
+        {{\small G-freeze: Science entailment}}    
+        \label{fig:ablation_scitail}
+    \end{subfigure}
+    \begin{subfigure}{0.49\textwidth}  
+        \centering 
+        \includegraphics[width=\textwidth]{figs/ablations/math_ablation.pdf}
+        \caption[]%
+        {{\small G-train: Math QA}}    
+        \label{fig:ablation_math}
+    \end{subfigure}
+    \caption[]
+    {\small Performance scales with the number of grown layers $N$. New task performance (bottom) improves as $N$ increases, an effect most significant on the more complex MathQA task (b).} 
+    \label{fig:ablations}
+\end{figure}
+
+
+\subsection{Scaling Properties}
+\label{sec:exp_scaling}
+\paragraph{Setup.} Next, we use the same layer selection procedure as Section \ref{sec:exp_layer_subset}, and vary $N \in \{ 1, 3, 5, 7, 10, 15, 20 \}$ to test how performance changes with growing more layers.
+\paragraph{Results.} Figure~\ref{fig:ablations} shows that \textbf{new task performance scales positively with the number of layers grown ($N$)}. This effect is most pronounced on complex tasks like MathQA (Figure~\ref{fig:ablation_math}), whereas on simpler tasks like entailment (Figure~\ref{fig:ablation_scitail}), the benefit is concentrated in the early training stages before performance converges. This scaling introduces a minor forgetting trade-off for the G-Train variant on MathQA, where increasing $N$ causes a gradual decline in original domain performance. The G-Freeze variant, however, does not exhibit this trade-off, with its original domain accuracy remaining stable within a $\pm2\%$ range.
+
+
+\begin{figure}[ht!]
+    % \centering
+    \begin{subfigure}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figs/weight_rank_insights/colorbar/scitail.pdf}
+        \caption[]%
+        {{\small Science entailment}}    
+        \label{fig:mean and std of net14}
+    \end{subfigure}
+    % \hfill
+    \begin{subfigure}{0.32\textwidth}  
+        \centering 
+        \includegraphics[width=\textwidth]{figs/weight_rank_insights/colorbar/mtnt.pdf}
+        \caption[]%
+        {{\small French Translation}}    
+        \label{fig:mean and std of net24}
+    \end{subfigure}
+    \begin{subfigure}{0.32\textwidth}   
+        \centering 
+        \includegraphics[width=\textwidth]{figs/weight_rank_insights/colorbar/math.pdf}
+        \caption[]%
+        {{\small Math QA}}    
+        \label{fig:mean and std of net34}
+    \end{subfigure}
+    \caption[]
+    {\small The effective rank of weight update matrix. Brighter colors in the colorbar indicate a higher rank. The x-axis is the layer index, the y-axis is the training stage--with the earliest stages at the top and the latest at the bottom. Cognitively demanding tasks like MathQA, involve high-rank weight updates in almost all layers.} 
+    \label{fig:rank}
+\end{figure}
+
+\subsection{Task Complexity Analysis}
+\label{sec:exp_rank}
+\paragraph{Setup.} Given our finding that more cognitively demanding tasks--i.e., tasks that require thinking steps-- require a larger number of layers to grow, we now investigate the underlying reason for this phenomenon. We analyze this from the perspective of the weight update matrix, hypothesizing that they induce higher-rank\footnote{high rank here is still a fraction of what a full rank update would be.} weight updates across a broader set of layers. To test this, we measure the change in the first MLP layer weights (up-projection) between vanilla model (SFT, without growing) checkpoints $\Delta \textbf{W}^{(1)} = \textbf{W}^{(1)}_t - \textbf{W}^{(1)}_{t-1}$ with $t$ as the training step; then calculate the effective rank of $\Delta \textbf{W}^{(1)}$.
+
+
+\paragraph{Results.} Figure~\ref{fig:rank} supports our hypothesis by visualizing the rank of $\Delta \textbf{W}^{(1)}$ (lighter colors indicate higher rank) across all layers (x-axis) over time. For tasks like science entailment and translation, the high-rank updates are consistently \textbf{localized} to a specific subset of layers (e.g., early layers for entailment, middle-to-late layers for translation). In stark contrast, for MathQA, the high-rank updates are \textbf{distributed} broadly across nearly all layers, particularly in the initial fine-tuning stages. This suggests that simpler tasks can be learned by modifying a small, specialized part of the network, whereas complex reasoning tasks require diffuse, high-rank changes across the entire model, explaining why growing more layers is necessary for optimal performance.
+
+
+\subsection{Preserving Base Model Function Vectors}
+\label{sec:exp_fv}
+\input{table/fv_similarity}
+\paragraph{Setup.} We further investigate \textit{how} our method mitigates forgetting by measuring its effect on the model's internal representations. This experiment is motivated by the finding that forgetting occurs when a fine-tuned model's latent representations diverge significantly from the original model's for the same set of inputs \citep{ramasesh2020anatomy, jiang2025unlocking}.
+Following \citet{jiang2025unlocking}, we measure this impact using Function Vectors (FV): a compact vector
+representation identified within transformer models hidden states during in-context learning (ICL) \cite{todd2024function}. First, an activation patching procedure \cite{meng2022locating} is performed to determine the causal set of attention heads important for the task. Next, FV is calculated by summing the activations from these key heads during ICL. More details on FV can be found in \cite{todd2024function}, and we provide a discussion section on FV in Appendix \ref{sec:appendix_fv}.
+
+
+We then compare the original pre-trained model against models fine-tuned with both our method and standard fine-tuning (SFT). We assess the effects on FVs in two ways: (1) the number of causal heads overlap between the pre-trained and fine-tuned models, and (2) the cosine similarity between the pre-trained model's FV and the fine-tuned model's FV. For both metrics, higher values signify better preservation of the model's original capabilities.
+
+% We assess the effects on FVs in two ways: (1) the number of intersecting causal attention heads between the original pretrained model and fine-tuned model, and (2) the cosine similarity between pretrained model's FV and that of the fine-tuned model. For both, higher values indicate better preservation. We benchmark the representational drift from our method against that caused by standard fine-tuning (SFT). 
+
+% \paragraph{Results.} Table \ref{tab:fv_similarity} shows that our approach maintains the model's representation, with high cosine similarity with the original model's function vectors, and have five overlapping influential attention heads. SFT on the other hand, shifts representation quite far from the original model, as shown by small similarity and only 2-3 overlapping influential heads. 
+
+\paragraph{Results.}
+Table \ref{tab:fv_similarity} shows that our method successfully preserves the model's internal representation, unlike standard fine-tuning (SFT). Our approach achieved a high FV cosine similarity of 0.95 and retained 5 causal attention heads. In contrast, SFT's similarity dropped to 0.28, with only 2-3 heads overlapping. These results indicate our method effectively prevents the representational drift associated with catastrophic forgetting.

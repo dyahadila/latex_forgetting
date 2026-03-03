@@ -1,0 +1,57 @@
+\section{Function vectors}
+\label{sec:appendix_fv}
+
+% We provide some necessary details of Function Vectors (FV) \citep{todd2024function}-- a compact vector representation identified from Transformers hidden states when it performs in-context learning (ICL). This framework is regarded as the way to analyze Transformers' hidden representations, a root cause of catastrophic forgetting \citet{jiang2025unlocking, ramasesh2020anatomy}.
+
+% For a given task, an activation patching procedure \cite{meng2022locating, wang2024wise} is first performed to identify the set of causal attention heads that mediate the task. Function Vector is taken as the sum of the causal head's representations averaged across multiple ICL prompts.
+
+% Formally, we are given an LLM $f$, a task $t$, and a dataset $P_t$ of in-context prompts $p_i^t \in P_t$, where each prompt $p_i^t$ is a sequence of $N$ input-output example pairs $(x,y)$. A single ICL prompt can be denoted as $p_i^t = [(x_{i}, y_{i})] \forall i \in [N]$. Function vector $\theta_t$ is derived through three steps.
+
+% First, for each attention head $a_{lj}$, with $l$ the layer index and $j$ is the attention head index, we take the mean of activation for all ICL prompts in the dataset $P_t$
+% \[
+% \bar{a}_{lj}^t = \frac{1}{|P_t|} \sum_{p_i^t \in P_t} a_{lj}(p_i^t)
+% \]
+
+% Next, activation patching is performed to determine the set of causal attention heads for the task (denoted as $\mathcal{S}$). Specifically, \textit{corrupted} ICL prompts $\tilde{p}_i^t = [(x_{i}, \tilde{y}_{i})]$-- prompts where with shuffled input-output pairs-- are passed through the model. The expectation is that the model is less likely to generate the correct output for any given query, since it cannot infer the correct relationship from a corrupted ICL prompt. While running the model on $\tilde{p}_i^t$, each head $a_lj$'s activation is replaced by it's mean activation $\bar{a}_{lj}^t$, and the effect of each head (called Causal Indirect Effect or CIE) is measured as:
+% \[
+% \text{CIE}(a_{lj} | \tilde{p}_i^t) = f(\tilde{p}_i^t | a_{lj} := \bar{a}^t_{lj})[y_i] - f(\tilde{p}_i^t)[y_i].
+% \]
+% CIE of each attention heads measures the degree to which using non-corrupted mean attention head activation $\bar{a}_{lj}$ increases the probability of the model to generate the correct output $y_i$, when the model is fed corrupted ICL prompt $\tilde{p}_i^t$. Larger CIE implies that the head is influential for the model to generate the correct output. $\mathcal{S}$ is taken as the attention head with top-10 CIE.
+
+% Finally, the function vector $\theta_t$ is taken as the summation of $\bar{a}_{lj}^t$ from the attention heads in $\mathcal{S}$, formally denoted as 
+% \[\theta_t = \sum_{(l,j) \in \mathcal{S}}\bar{a}_{lj}^t.\]
+
+% In our experiments in Section \ref{sec:exp_fv}, we show that our approach maintains 5 out of 10 top causal heads in $\mathcal{S}$ of the original pretrained model, and maintains function vector similarity of $0.95$ to that of the original model, showing that our approach by design maintains pretrained model representations. For more details and in-depth analysis on Function Vectors, we refer readers to the paper \cite{todd2024function}, and for the effect of FV on LLM catastrophic forgetting, to \cite{jiang2025unlocking}. 
+
+This section provides a brief overview of \textbf{Function Vectors (FVs)} \citep{todd2024function}, a method for extracting a compact vector representation of a task from a Transformer's hidden states. FVs are a powerful tool for analyzing how models perform in-context learning (ICL) and have become valuable for understanding catastrophic forgetting. A significant change to a task's FV after fine-tuning can signal that the model's underlying neural circuit for that task has been damaged or erased \citep{jiang2025unlocking, ramasesh2020anatomy}.
+
+The core idea is that a small subset of attention heads---the \textbf{causal heads}---can be identified as being most critical for performing a specific task. The FV is then constructed by summing the average activations of only these causal heads, which effectively isolates the functional circuit for that task.
+
+The derivation of a function vector $\theta_t$ for a given task $t$ and model $f$ involves three main steps:
+
+\paragraph{Step 1: Compute Mean Clean Activations.}
+The process begins by running the model on a dataset $P_t$ of clean, task-specific in-context learning prompts. For each attention head $a_{lj}$ (at layer $l$, head $j$), an average activation vector is computed across all these clean prompts. This yields the head's activation pattern when performing the task correctly, denoted as $\bar{a}_{lj}^t$.
+\[
+\bar{a}_{lj}^t = \frac{1}{|P_t|} \sum_{p_i^t \in P_t} a_{lj}(p_i^t)
+\]
+
+\paragraph{Step 2: Identify Causal Heads via Activation Patching.}
+Next, \textbf{activation patching} (also known as causal tracing) \citep{meng2022locating} is used to identify the heads most responsible for the task. The procedure is as follows:
+\begin{enumerate}
+    \item \textbf{Corrupted prompts} $\tilde{p}_i^t$ are created by shuffling the input-output pairs, causing the model to fail at the task.
+    \item The model is then run on these corrupted prompts. During the forward pass, an intervention is performed on a single attention head $a_{lj}$ at a time by replacing its corrupted activation with its clean mean activation $\bar{a}_{lj}^t$ from Step 1.
+    \item Finally, the \textbf{Causal Indirect Effect (CIE)} is measured. This value quantifies how much the patch restores the model's ability to produce the correct answer $y_i$. A high CIE indicates the head is causally important.
+\end{enumerate}
+\[
+\text{CIE}(a_{lj}) = \mathbb{E}_{p_i^t \in P_t} \left[ f(\tilde{p}_i^t | a_{lj} \leftarrow \bar{a}^t_{lj})[y_i] - f(\tilde{p}_i^t)[y_i] \right]
+\]
+The set of causal heads, $\mathcal{S}$, is defined as the top-k heads (e.g., top-10) with the highest CIE scores.
+
+\paragraph{Step 3: Construct the Function Vector.}
+The function vector $\theta_t$ is then constructed by summing the mean clean activations of the causal heads identified in the previous step.
+\[
+\theta_t = \sum_{(l,j) \in \mathcal{S}}\bar{a}_{lj}^t
+\]
+
+
+In Section \ref{sec:exp_fv} of our main paper, we use FVs to demonstrate that our approach preserves latent representation of the pretrained model. We show that after fine-tuning, our method \textbf{retains 5 of the top 10 original causal heads} for a task and maintains a \textbf{function vector cosine similarity of 0.95} with the original model. This provides strong evidence that our method mitigates catastrophic forgetting by preserving the essential computational circuits of the base model. For a more detailed treatment of FVs, we refer readers to \citet{todd2024function} and \citet{jiang2025unlocking}.

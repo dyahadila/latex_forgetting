@@ -1,0 +1,37 @@
+\section{Glossary} 
+Table \ref{table:glossary} shows glossary of terms used in this paper.
+\label{appendix:glossary}
+\label{sec:gloss}
+\begin{table*}[]
+\centering
+\begin{tabular}{l l}
+\toprule
+Symbol & Definition \\
+\midrule
+$M_0$ & pretrained model \\
+$\theta_0$ & pretrained model parameters \\
+$M_T$ & finetuned model \\
+$\theta_T$ & finetuned model parameters \\
+$\mathcal{L}_T$ & finetuning task loss \\
+$\mathcal{D}_{T}$ & downstream task dataset  \\
+$\mathcal{D}_{\text{proxy}}$ & proxy dataset to measure performance on pretraining set \\
+$N$ & Number of model layers \\
+$n$ & model layer index \\
+$\textbf{X}$ & input to model MLP module \\
+$s$ & input sequence length \\
+$h$ & model hidden dimension \\
+$p$ & MLP hidden dimension \\
+$\textbf{W}_n^{(1)}$ & weight matrix of first layer of MLP module (up-projection) \\
+$\textbf{W}_n^{(2)}$ & weight matrix of second layer of MLP module (down-projection) \\
+$\textbf{B}_n^{(1)}$ & bias term of first layer of MLP module (up-projection) \\
+$\textbf{B}_n^{(2)}$ & bias term of second layer of MLP module (down-projection) \\
+$\hat{\textbf{W}}_n^{(1)}$ & expanded matrix of first layer of MLP module (up-projection) \\
+$\hat{\textbf{W}}_n^{(2)}$ & expanded matrix of second layer of MLP module (down-projection) \\
+$\textbf{Y}$ & outpaut of MLP module \\
+\bottomrule
+\end{tabular}
+\caption{
+	Glossary of variables and symbols used in this paper.
+}
+\label{table:glossary}
+\end{table*}
